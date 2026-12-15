@@ -1,11 +1,11 @@
 {
   "name": "Bluefi",
-  "version": "1.0",
+  "version": "latest",
   "builds": [
     {
       "chipFamily": "ESP32",
       "parts": [
-        { "path": "bluefi.bin", "offset": 0 }
+        { "path": "https://github.com/Ncrosaki/Bluefi/releases/latest/download/Firmware_bluefi.ino.bin", "offset": 0 }
       ]
     }
   ]
