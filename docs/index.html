@@ -35,18 +35,24 @@
   }
   .warn strong{color:#f87171;}
   esp-web-install-button{
-    display:inline-block;margin:24px 0;border-radius:6px;
-    box-shadow:0 0 0 1px #991b1b, 0 6px 20px rgba(220,38,38,.3);
-    transition:box-shadow .15s;
-    --esp-tools-button-color:#dc2626;
-    --esp-tools-button-text-color:#fef2f2;
-    --esp-tools-error-color:#f87171;
-    --esp-tools-success-color:#4ade80;
-    --esp-tools-progress-color:#dc2626;
-    --esp-tools-log-background:#0c0c0d;
-    --esp-tools-log-text-color:#d4d4d4;
+    display:inline-block;margin:24px 0;
+    --improv-primary-color:#dc2626;
+    --improv-on-primary-color:#fef2f2;
+    --improv-danger-color:#f87171;
+    --improv-text-color:#a1a1aa;
+    --mdc-theme-surface:#0c0c0d;
+    --mdc-theme-on-surface:#e4e4e7;
+    --mdc-shape-medium:6px;
   }
-  esp-web-install-button:hover{box-shadow:0 0 0 1px #dc2626, 0 6px 26px rgba(220,38,38,.5);}
+  .connect-btn{
+    font-family:inherit;background:#dc2626;color:#fef2f2;border:1px solid #991b1b;
+    border-radius:6px;padding:12px 26px;font-size:.82rem;font-weight:700;cursor:pointer;
+    text-transform:uppercase;letter-spacing:.08em;
+    box-shadow:0 0 0 1px #991b1b, 0 6px 20px rgba(220,38,38,.3);
+    transition:all .15s;
+  }
+  .connect-btn:hover{background:#991b1b;box-shadow:0 0 0 1px #dc2626, 0 6px 26px rgba(220,38,38,.5);}
+  .connect-btn:active{transform:translateY(1px);}
   .hint{font-size:clamp(.74rem,1.6vw,.84rem);color:#52525b;margin-top:22px;line-height:1.65;border-top:1px dashed #27272a;padding-top:18px;}
   .hint a{color:#dc2626;}
   code{font-family:inherit;color:#a1a1aa;}
@@ -123,7 +129,7 @@
     </div>
 
     <esp-web-install-button manifest="manifest.json">
-      <button slot="activate">Connect and flash</button>
+      <button slot="activate" class="connect-btn">Connect and flash</button>
       <span slot="unsupported">Your browser doesn't support Web Serial. Use desktop Chrome or Edge.</span>
       <span slot="not-allowed">This page needs to be served over HTTPS to flash a device.</span>
     </esp-web-install-button>
