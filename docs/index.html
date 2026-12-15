@@ -255,7 +255,7 @@
     ========================================================================= */
     const GH_OWNER = "Ncrosaki";
     const GH_REPO = "Bluefi";
-    const LOCAL_BIN_PATH = "Firmware_bluefi.ino.bin"; // relativo a este index.html, mismo origen
+    const LOCAL_BIN_PATH = new URL("Firmware_bluefi.ino.bin", location.href).href;
     const installBtn = document.getElementById('installBtn');
     const activateBtn = document.getElementById('activateBtn');
     const verTag = document.getElementById('verTag');
