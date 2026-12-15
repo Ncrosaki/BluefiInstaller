@@ -229,57 +229,66 @@
     });
 
     /* =========================================================================
-       Manifest dinamico: en vez de mantener un manifest.json fijo + una copia
-       del .bin dentro de ESTE repo (BluefiInstaller), esta pagina pregunta en
-       cada carga cual es el ultimo release publicado en el repo Bluefi (via la
-       API publica de GitHub, sin necesidad de token: es un repo publico) y
-       arma el manifest de esp-web-tools al vuelo con el asset .bin real de ese
-       release. Resultado: el dia que se publique un release nuevo en Bluefi,
-       esta pagina ya instala ese binario sin que haya que tocar nada aqui.
+       IMPORTANTE (CORS): los navegadores NO pueden descargar directamente un
+       asset de un release de GitHub desde otro origen -- objects.githubuser
+       content.com (donde GitHub sirve esos archivos) no manda el header
+       Access-Control-Allow-Origin, asi que esp-web-tools recibe "Failed to
+       fetch" al intentar bajar el .bin durante el flasheo, aunque el resto
+       del proceso (deteccion del chip, stub, etc.) funcione bien. Confirmado
+       en la consola del navegador: "blocked by CORS policy".
 
-       Fallback: si la consulta a GitHub falla (sin internet, rate-limit de la
-       API publica, etc.), se usa manifest.json local como respaldo si existe;
-       si tampoco existe, se avisa en pantalla.
+       Por eso el binario que se FLASHEA tiene que vivir en el MISMO origen
+       que esta pagina: docs/bluefi.bin, dentro de este mismo repo
+       (BluefiInstaller). Cada vez que se publique un release nuevo en Bluefi,
+       hay que copiar el .bin actualizado aqui (ver README de este repo o el
+       historial de comandos para el 'cp ... docs/bluefi.bin').
+
+       Lo que SI se puede mantener 100% dinamico, sin CORS, es el NUMERO DE
+       VERSION mostrado en pantalla: esa consulta va a api.github.com, que si
+       permite CORS. Asi el texto de version siempre refleja el ultimo
+       release publicado, aunque el binario flasheado sea la copia local.
     ========================================================================= */
     const GH_OWNER = "Ncrosaki";
     const GH_REPO = "Bluefi";
+    const LOCAL_BIN_PATH = "Firmware_bluefi.ino.bin"; // relativo a este index.html, mismo origen
     const installBtn = document.getElementById('installBtn');
     const activateBtn = document.getElementById('activateBtn');
     const verTag = document.getElementById('verTag');
     const fetchErr = document.getElementById('fetchErr');
 
-    async function loadLatestManifest() {
-      const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/releases/latest`);
-      if (!res.ok) throw new Error(`GitHub API respondio ${res.status}`);
-      const release = await res.json();
+    async function buildManifest() {
+      let version = null;
+      try {
+        const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/releases/latest`);
+        if (res.ok) {
+          const release = await res.json();
+          version = (release.tag_name || '').replace(/^v/i, '') || null;
+        }
+      } catch (e) {
+        // Sin internet, rate-limit, etc.: seguimos sin version visible,
+        // pero el binario local igual se puede flashear normalmente.
+      }
 
-      const asset = release.assets.find(a => a.name.toLowerCase().endsWith('.bin'));
-      if (!asset) throw new Error('El ultimo release no tiene ningun archivo .bin adjunto');
-
-      const version = (release.tag_name || '').replace(/^v/i, '') || 'latest';
       const manifest = {
         name: "Bluefi",
-        version: version,
+        version: version || "local",
         builds: [
-          { chipFamily: "ESP32", parts: [{ path: asset.browser_download_url, offset: 0 }] }
+          { chipFamily: "ESP32", parts: [{ path: LOCAL_BIN_PATH, offset: 0 }] }
         ]
       };
-
       const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
       installBtn.manifest = URL.createObjectURL(blob);
-      verTag.textContent = `v${version}`;
+      if (version) {
+        verTag.textContent = `v${version}`;
+      } else {
+        fetchErr.textContent = "[!] No se pudo confirmar el numero de version mas reciente (se instalara igual el binario local).";
+        fetchErr.style.display = 'block';
+      }
     }
 
-    loadLatestManifest()
-      .catch(() => {
-        // Respaldo: manifest.json local, solo si existe en este repo.
-        installBtn.setAttribute('manifest', 'manifest.json');
-        verTag.textContent = '';
-        fetchErr.style.display = 'block';
-      })
-      .finally(() => {
-        activateBtn.disabled = false;
-      });
+    buildManifest().finally(() => {
+      activateBtn.disabled = false;
+    });
 
     /* ===== NCRO: estilos extra dentro del shadow DOM del diálogo ===== */
     const NECRO_CSS = `
