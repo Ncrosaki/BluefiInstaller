@@ -278,7 +278,11 @@
         name: "Bluefi",
         version: version || "local",
         builds: [
-          { chipFamily: "ESP32", parts: [{ path: LOCAL_BIN_PATH, offset: 0 }] }
+          { chipFamily: "ESP32", parts: [
+            { path: new URL("Firmware_bluefi.ino.bootloader.bin", location.href).href, offset: 0x1000 },
+            { path: new URL("Firmware_bluefi.ino.partitions.bin", location.href).href, offset: 0x8000 },
+            { path: LOCAL_BIN_PATH, offset: 0x10000 }
+          ] }
         ]
       };
       const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
