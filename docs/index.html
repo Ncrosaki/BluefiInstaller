@@ -282,10 +282,22 @@
     function iconWatch(d){
       if (d.dataset.iw) return;
       d.dataset.iw = '1';
+      const start = performance.now();
+      const run = () => deepTheme(d.shadowRoot || d);
+      /* reacciona al instante cuando se agrega algo dentro del diálogo */
+      const attach = () => {
+        if (d.shadowRoot && !d.dataset.iwObs) {
+          d.dataset.iwObs = '1';
+          new MutationObserver(run).observe(d.shadowRoot, { childList: true, subtree: true });
+        }
+      };
       const tick = () => {
         if (!d.isConnected) return;
-        deepTheme(d.shadowRoot || d);
-        setTimeout(tick, 400);
+        attach();
+        run();
+        /* primeros 3 s: cada frame (sin retraso visible); después, cada 400 ms */
+        if (performance.now() - start < 3000) requestAnimationFrame(tick);
+        else setTimeout(tick, 400);
       };
       tick();
     }
