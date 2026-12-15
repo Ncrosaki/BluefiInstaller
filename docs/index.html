@@ -261,9 +261,37 @@
                   m => inject(m.shadowRoot, SURFACE_CSS));
       });
     }
+    /* Respaldo: forzar el color de la X (y otros icon-buttons) en cualquier shadow DOM */
+    const ICON_RED = '#f87171';
+    const ICON_CSS = `
+      :host{ color:${ICON_RED} !important; }
+      .icon-button, button, .icon, svg, slot::slotted(*){
+        color:${ICON_RED} !important; fill:currentColor !important;
+      }
+    `;
+    function deepTheme(root){
+      root.querySelectorAll('*').forEach(el => {
+        if (/icon-?button/i.test(el.localName)) {
+          el.style.setProperty('--md-icon-button-icon-color', ICON_RED, 'important');
+          el.style.setProperty('color', ICON_RED, 'important');
+          if (el.shadowRoot) inject(el.shadowRoot, ICON_CSS);
+        }
+        if (el.shadowRoot) deepTheme(el.shadowRoot);
+      });
+    }
+    function iconWatch(d){
+      if (d.dataset.iw) return;
+      d.dataset.iw = '1';
+      const tick = () => {
+        if (!d.isConnected) return;
+        deepTheme(d.shadowRoot || d);
+        setTimeout(tick, 400);
+      };
+      tick();
+    }
     new MutationObserver(() => {
       const d = document.querySelector('ewt-install-dialog');
-      if (d) necroTheme(d);
+      if (d) { necroTheme(d); iconWatch(d); }
     }).observe(document.body, { childList: true });
   </script>
 </body>
