@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bluefi Web Flasher</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root{ color-scheme: light dark; }
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    max-width:640px;margin:0 auto;padding:32px 20px 60px;
+    background:Canvas;color:CanvasText;
+  }
+  h1{font-size:1.4rem;margin:0 0 4px;}
+  p.sub{opacity:.7;margin:0 0 20px;}
+  .warn{
+    background:#fef3c7;border:1px solid #f59e0b;color:#78350f;
+    border-radius:10px;padding:12px 14px;font-size:.85rem;line-height:1.5;margin-bottom:24px;
+  }
+  @media (prefers-color-scheme: dark){
+    .warn{background:#3a2a07;border-color:#b45309;color:#fde68a;}
+  }
+  esp-web-install-button{display:block;margin:20px 0;}
+  .hint{font-size:.8rem;opacity:.65;margin-top:18px;line-height:1.5;}
+  code{font-family:ui-monospace,monospace;}
+
+  body.locked{overflow:hidden;}
+  #disclaimerModal{
+    position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;
+    background:rgba(0,0,0,.75);padding:20px;
+  }
+  #disclaimerModal[hidden]{display:none;}
+  .modal-box{
+    background:Canvas;color:CanvasText;max-width:480px;width:100%;border-radius:16px;
+    padding:28px 26px;box-shadow:0 20px 60px rgba(0,0,0,.4);border:2px solid #f59e0b;
+    max-height:85vh;overflow-y:auto;
+  }
+  .modal-box .icon{font-size:2.4rem;text-align:center;margin-bottom:6px;}
+  .modal-box h2{font-size:1.25rem;text-align:center;margin:0 0 16px;color:#b45309;}
+  .modal-box p{font-size:.95rem;line-height:1.6;margin:0 0 14px;}
+  .modal-box p strong{display:block;margin-bottom:2px;}
+  .modal-box label{display:flex;gap:10px;align-items:flex-start;font-size:.85rem;line-height:1.4;margin:18px 0;cursor:pointer;}
+  .modal-box input[type=checkbox]{margin-top:2px;flex-shrink:0;width:18px;height:18px;}
+  .modal-box button{
+    width:100%;padding:13px;border:none;border-radius:10px;background:#9ca3af;color:#fff;
+    font-size:.95rem;font-weight:700;cursor:not-allowed;transition:background .15s;
+  }
+  .modal-box button:not(:disabled){background:#b91c1c;cursor:pointer;}
+  .main-content[hidden]{display:none;}
+</style>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.1.0/dist/web/install-button.js?module"></script>
+</head>
+<body class="locked">
+
+  <div id="disclaimerModal">
+    <div class="modal-box">
+      <div class="icon">⚠️</div>
+      <h2>READ BEFORE YOU CONTINUE</h2>
+      <p>
+        <strong>This tool is provided strictly for educational purposes and authorized security testing</strong> (university lab assignments, your own hardware/networks, or environments you have explicit written permission to test).
+      </p>
+      <p>
+        <strong>The author assumes no responsibility or liability whatsoever</strong> for any misuse, damage, illegal activity, or consequences resulting from the use of this software by any third party, under any circumstances.
+      </p>
+      <p>
+        By flashing or using this firmware, <strong>you alone</strong> accept full and sole legal responsibility for ensuring your use is legal and authorized wherever you are located.
+      </p>
+      <label>
+        <input type="checkbox" id="acceptCheck">
+        I have read this disclaimer and I accept full personal responsibility for any use of this tool.
+      </label>
+      <button id="acceptBtn" disabled>I Understand and Accept</button>
+    </div>
+  </div>
+
+  <div class="main-content" id="mainContent" hidden>
+    <h1>Bluefi Web Flasher</h1>
+    <p class="sub">Flash the Bluefi firmware to an ESP32 directly from your browser.</p>
+
+    <div class="warn">
+      <strong>Disclaimer:</strong> This tool flashes firmware intended strictly for educational use and authorized security testing. You are solely responsible for ensuring your use is legal and authorized wherever you are.
+    </div>
+
+    <esp-web-install-button manifest="manifest.json">
+      <button slot="activate">Connect and flash</button>
+      <span slot="unsupported">Your browser doesn't support Web Serial. Use desktop Chrome or Edge.</span>
+      <span slot="not-allowed">This page needs to be served over HTTPS to flash a device.</span>
+    </esp-web-install-button>
+
+    <p class="hint">
+      Requires desktop Chrome or Edge, and a USB cable with data lines. Plug in the ESP32 before clicking the button, then pick its serial port when prompted.
+      <br><br>
+      Source code and the Python console: <a href="https://github.com/Ncrosaki/Bluefi">github.com/Ncrosaki/Bluefi</a>
+    </p>
+  </div>
+
+  <script>
+    const checkbox = document.getElementById('acceptCheck');
+    const acceptBtn = document.getElementById('acceptBtn');
+    const modal = document.getElementById('disclaimerModal');
+    const main = document.getElementById('mainContent');
+
+    checkbox.addEventListener('change', () => {
+      acceptBtn.disabled = !checkbox.checked;
+    });
+    acceptBtn.addEventListener('click', () => {
+      if (!checkbox.checked) return;
+      modal.hidden = true;
+      main.hidden = false;
+      document.body.classList.remove('locked');
+    });
+  </script>
+</body>
+</html>
