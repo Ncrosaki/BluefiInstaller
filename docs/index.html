@@ -28,6 +28,7 @@
     97%{opacity:.7;}
   }
   .byline{color:#52525b;font-size:clamp(.62rem,1.6vw,.78rem);letter-spacing:.14em;margin:0 0 32px;text-transform:uppercase;}
+  .byline .ver{color:#dc2626;}
   h1{font-size:clamp(1.05rem,2.6vw,1.4rem);margin:0 0 6px;color:#f4f4f5;letter-spacing:.02em;}
   h1::before{content:"$ ";color:#dc2626;}
   h1::after{content:"_";color:#dc2626;animation:blink 1.1s steps(1) infinite;}
@@ -49,9 +50,11 @@
   }
   .connect-btn:hover{background:#991b1b;box-shadow:0 0 0 1px #dc2626, 0 6px 26px rgba(220,38,38,.5);}
   .connect-btn:active{transform:translateY(1px);}
+  .connect-btn:disabled{opacity:.5;cursor:wait;}
   .hint{font-size:clamp(.74rem,1.6vw,.84rem);color:#52525b;margin-top:22px;line-height:1.65;border-top:1px dashed #27272a;padding-top:18px;}
   .hint a{color:#dc2626;}
   code{font-family:inherit;color:#a1a1aa;}
+  .fetch-err{color:#f87171;font-size:.78rem;margin-top:10px;display:none;}
 
   /* ===== Tema NCRO para el diálogo de esp-web-tools ===== */
   :root,
@@ -180,7 +183,7 @@
 ██║╚██╗██║██║     ██╔══██╗██║   ██║
 ██║ ╚████║╚██████╗██║  ██║╚██████╔╝
 ╚═╝  ╚═══╝ ╚═════╝╚═╝  ╚═╝ ╚═════╝</pre>
-    <p class="byline">bluefi web flasher // ncro</p>
+    <p class="byline">bluefi web flasher // ncro <span class="ver" id="verTag"></span></p>
     <h1>flash</h1>
     <p class="sub">Push Bluefi straight into an ESP32's flash, from the browser. No IDE, no esptool.</p>
 
@@ -188,11 +191,19 @@
       <strong>Disclaimer:</strong> This tool flashes firmware intended strictly for educational use and authorized security testing. You are solely responsible for ensuring your use is legal and authorized wherever you are.
     </div>
 
-    <esp-web-install-button manifest="manifest.json">
-      <button slot="activate" class="connect-btn">☠ Connect and flash</button>
+    <!-- El atributo "manifest" ya NO se fija aqui a mano: lo arma el script de
+         abajo en caliente, con la URL del ultimo release publicado en el
+         repo Bluefi (via la API publica de GitHub). Asi este boton siempre
+         instala el binario mas reciente sin que nadie tenga que copiarlo ni
+         actualizar nada manualmente en este repo. -->
+    <esp-web-install-button id="installBtn">
+      <button slot="activate" class="connect-btn" id="activateBtn" disabled>☠ Connect and flash</button>
       <span slot="unsupported">Your browser doesn't support Web Serial. Use desktop Chrome or Edge.</span>
       <span slot="not-allowed">This page needs to be served over HTTPS to flash a device.</span>
     </esp-web-install-button>
+    <p class="fetch-err" id="fetchErr">
+      [!] No se pudo consultar el ultimo release de GitHub ahora mismo. Reintentando con una copia local si existe.
+    </p>
 
     <p class="hint">
       Requires desktop Chrome or Edge, and a USB cable with data lines. Plug in the ESP32 before clicking the button, then pick its serial port when prompted.
@@ -216,6 +227,59 @@
       main.hidden = false;
       document.body.classList.remove('locked');
     });
+
+    /* =========================================================================
+       Manifest dinamico: en vez de mantener un manifest.json fijo + una copia
+       del .bin dentro de ESTE repo (BluefiInstaller), esta pagina pregunta en
+       cada carga cual es el ultimo release publicado en el repo Bluefi (via la
+       API publica de GitHub, sin necesidad de token: es un repo publico) y
+       arma el manifest de esp-web-tools al vuelo con el asset .bin real de ese
+       release. Resultado: el dia que se publique un release nuevo en Bluefi,
+       esta pagina ya instala ese binario sin que haya que tocar nada aqui.
+
+       Fallback: si la consulta a GitHub falla (sin internet, rate-limit de la
+       API publica, etc.), se usa manifest.json local como respaldo si existe;
+       si tampoco existe, se avisa en pantalla.
+    ========================================================================= */
+    const GH_OWNER = "Ncrosaki";
+    const GH_REPO = "Bluefi";
+    const installBtn = document.getElementById('installBtn');
+    const activateBtn = document.getElementById('activateBtn');
+    const verTag = document.getElementById('verTag');
+    const fetchErr = document.getElementById('fetchErr');
+
+    async function loadLatestManifest() {
+      const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/releases/latest`);
+      if (!res.ok) throw new Error(`GitHub API respondio ${res.status}`);
+      const release = await res.json();
+
+      const asset = release.assets.find(a => a.name.toLowerCase().endsWith('.bin'));
+      if (!asset) throw new Error('El ultimo release no tiene ningun archivo .bin adjunto');
+
+      const version = (release.tag_name || '').replace(/^v/i, '') || 'latest';
+      const manifest = {
+        name: "Bluefi",
+        version: version,
+        builds: [
+          { chipFamily: "ESP32", parts: [{ path: asset.browser_download_url, offset: 0 }] }
+        ]
+      };
+
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+      installBtn.manifest = URL.createObjectURL(blob);
+      verTag.textContent = `v${version}`;
+    }
+
+    loadLatestManifest()
+      .catch(() => {
+        // Respaldo: manifest.json local, solo si existe en este repo.
+        installBtn.setAttribute('manifest', 'manifest.json');
+        verTag.textContent = '';
+        fetchErr.style.display = 'block';
+      })
+      .finally(() => {
+        activateBtn.disabled = false;
+      });
 
     /* ===== NCRO: estilos extra dentro del shadow DOM del diálogo ===== */
     const NECRO_CSS = `
