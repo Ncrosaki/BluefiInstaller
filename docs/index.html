@@ -120,30 +120,35 @@
     --md-icon-button-hover-state-layer-color:#dc2626;
   }
 
-  /* ===== Disclaimer ===== */
-  @media (min-width:640px){
-    .modal-box{padding:36px 38px;}
-  }
+  /* ===== Disclaimer =====
+     Todo el bloque pasa a tamanos con clamp() (minimo, preferido en vh/vw,
+     maximo) para que escale con el viewport real en vez de usar valores fijos
+     en px. Esto evita que, en una ventana chica o con el navegador a menos
+     del 100% de zoom, el recuadro termine mas alto/ancho que la pantalla y
+     aparezca scroll horizontal o el boton quede cortado abajo. El ancho usa
+     min(480px, 92vw) en vez de max-width+width:100%, que es lo que de verdad
+     garantiza que nunca exceda el viewport por el redondeo del navegador. */
   body.locked{overflow:hidden;}
   #disclaimerModal{
     position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;
-    background:rgba(0,0,0,.88);padding:20px;
+    background:rgba(0,0,0,.88);padding:min(20px,4vh);
   }
   #disclaimerModal[hidden]{display:none;}
   .modal-box{
-    background:#0c0c0d;color:#d4d4d4;max-width:480px;width:100%;border-radius:4px;
-    padding:30px 28px;box-shadow:0 0 60px rgba(220,38,38,.18);border:1px solid #7f1d1d;
-    max-height:85vh;overflow-y:auto;font-family:ui-monospace,monospace;
+    background:#0c0c0d;color:#d4d4d4;width:min(480px,92vw);border-radius:4px;
+    padding:clamp(18px,4vh,36px) clamp(16px,4vw,38px);
+    box-shadow:0 0 60px rgba(220,38,38,.18);border:1px solid #7f1d1d;
+    max-height:90vh;overflow-y:auto;font-family:ui-monospace,monospace;
   }
-  .modal-box .icon{font-size:2rem;text-align:center;margin-bottom:10px;filter:grayscale(1) brightness(1.3) sepia(1) hue-rotate(-50deg) saturate(4);}
-  .modal-box h2{font-size:1rem;text-align:center;margin:0 0 18px;color:#f87171;letter-spacing:.1em;text-transform:uppercase;}
-  .modal-box p{font-size:.85rem;line-height:1.7;margin:0 0 14px;color:#a1a1aa;}
+  .modal-box .icon{font-size:clamp(1.3rem,4vh,2rem);text-align:center;margin-bottom:clamp(4px,1vh,10px);filter:grayscale(1) brightness(1.3) sepia(1) hue-rotate(-50deg) saturate(4);}
+  .modal-box h2{font-size:clamp(.82rem,2.4vh,1rem);text-align:center;margin:0 0 clamp(10px,2vh,18px);color:#f87171;letter-spacing:.1em;text-transform:uppercase;}
+  .modal-box p{font-size:clamp(.74rem,2vh,.85rem);line-height:1.55;margin:0 0 clamp(8px,1.6vh,14px);color:#a1a1aa;}
   .modal-box p strong{display:block;margin-bottom:2px;color:#e4e4e7;}
-  .modal-box label{display:flex;gap:10px;align-items:flex-start;font-size:.78rem;line-height:1.5;margin:18px 0;cursor:pointer;color:#a1a1aa;}
+  .modal-box label{display:flex;gap:10px;align-items:flex-start;font-size:clamp(.7rem,1.8vh,.78rem);line-height:1.45;margin:clamp(10px,2vh,18px) 0;cursor:pointer;color:#a1a1aa;}
   .modal-box input[type=checkbox]{margin-top:2px;flex-shrink:0;width:16px;height:16px;accent-color:#dc2626;}
   .modal-box button{
-    width:100%;padding:13px;border:1px solid #3f3f46;border-radius:4px;background:#1c1c1e;color:#71717a;
-    font-size:.82rem;font-weight:700;cursor:not-allowed;transition:all .15s;text-transform:uppercase;letter-spacing:.08em;
+    width:100%;padding:clamp(10px,1.8vh,13px);border:1px solid #3f3f46;border-radius:4px;background:#1c1c1e;color:#71717a;
+    font-size:clamp(.74rem,1.8vh,.82rem);font-weight:700;cursor:not-allowed;transition:all .15s;text-transform:uppercase;letter-spacing:.08em;
     font-family:inherit;
   }
   .modal-box button:not(:disabled){background:#7f1d1d;color:#fecaca;border-color:#dc2626;cursor:pointer;}
