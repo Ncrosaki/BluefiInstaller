@@ -186,23 +186,44 @@
       mwc-dialog{
         filter:drop-shadow(0 0 1px #dc2626) drop-shadow(0 0 26px rgba(220,38,38,.35));
       }
-      mwc-list-item{
-        text-transform:uppercase;letter-spacing:.06em;font-size:.85rem;
-      }
+      mwc-list-item{ text-transform:uppercase;letter-spacing:.06em;font-size:.85rem; }
       mwc-list-item:hover{ background:rgba(220,38,38,.12); }
       mwc-button{ text-transform:uppercase;letter-spacing:.08em; }
       .dialog-title,h2{ color:#f87171;text-shadow:0 0 10px rgba(220,38,38,.5); }
+      ewt-console{ background:#050505 !important;color:#d4d4d4 !important; }
+      ewt-page-message, ewt-install-dialog{ color:#e4e4e7; }
     `;
-    function necroTheme(dialog, tries = 0) {
-      if (dialog.dataset.necro) return;
-      if (!dialog.shadowRoot) {
-        if (tries < 60) requestAnimationFrame(() => necroTheme(dialog, tries + 1));
-        return;
+
+    /* El fondo blanco lo pinta el mwc-dialog interno */
+    const SURFACE_CSS = `
+      .mdc-dialog .mdc-dialog__surface{
+        background-color:#0c0c0d !important;
+        color:#e4e4e7 !important;
+        border:1px solid #7f1d1d;
       }
-      dialog.dataset.necro = '1';
+      .mdc-dialog .mdc-dialog__title,
+      .mdc-dialog .mdc-dialog__content{ color:#e4e4e7 !important; }
+    `;
+
+    const injected = new WeakSet();
+    function inject(root, css){
+      if (injected.has(root)) return;
+      injected.add(root);
       const s = document.createElement('style');
-      s.textContent = NECRO_CSS;
-      dialog.shadowRoot.appendChild(s);
+      s.textContent = css;
+      root.appendChild(s);
+    }
+    function whenReady(get, fn, tries = 0){
+      const el = get();
+      if (el && el.shadowRoot) return fn(el);
+      if (tries < 120) requestAnimationFrame(() => whenReady(get, fn, tries + 1));
+    }
+    function necroTheme(dialog){
+      whenReady(() => dialog, d => {
+        inject(d.shadowRoot, NECRO_CSS);
+        whenReady(() => d.shadowRoot.querySelector('mwc-dialog'),
+                  m => inject(m.shadowRoot, SURFACE_CSS));
+      });
     }
     new MutationObserver(() => {
       const d = document.querySelector('ewt-install-dialog');
